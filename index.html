@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA Props Edge Finder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="grain-overlay"></div>
+    
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <h1 class="logo">
+                    <span class="logo-main">PROPS</span>
+                    <span class="logo-sub">EDGE FINDER</span>
+                </h1>
+                <div class="header-subtitle">Live NBA Player Props vs Recent Performance</div>
+            </div>
+            
+            <div class="controls">
+                <div class="api-key-section" id="apiKeySection">
+                    <input 
+                        type="password" 
+                        id="apiKeyInput" 
+                        placeholder="Enter The Odds API Key"
+                        class="api-input"
+                    >
+                    <button id="saveApiKey" class="btn btn-primary">Save Key</button>
+                    <div class="api-help">
+                        <a href="https://the-odds-api.com/" target="_blank">Get your free API key →</a>
+                    </div>
+                </div>
+                
+                <button id="fetchButton" class="btn btn-primary btn-large" disabled>
+                    <span class="btn-text">Load Props</span>
+                    <span class="btn-icon">🏀</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div id="statusMessage" class="status-message"></div>
+        
+        <div id="statsPanel" class="stats-panel hidden">
+            <div class="stat-card">
+                <div class="stat-label">Total Props</div>
+                <div class="stat-value" id="totalProps">0</div>
+            </div>
+            <div class="stat-card stat-card-highlight">
+                <div class="stat-label">Hot Edges</div>
+                <div class="stat-value" id="edgeProps">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Players Tracked</div>
+                <div class="stat-value" id="playerCount">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Avg Edge</div>
+                <div class="stat-value" id="avgEdge">-</div>
+            </div>
+        </div>
+
+        <div id="filterBar" class="filter-bar hidden">
+            <button class="filter-btn active" data-filter="all">All Props</button>
+            <button class="filter-btn" data-filter="edges">🔥 Edges Only</button>
+            <button class="filter-btn" data-filter="points">Points</button>
+            <button class="filter-btn" data-filter="rebounds">Rebounds</button>
+            <button class="filter-btn" data-filter="assists">Assists</button>
+        </div>
+
+        <div id="propsContainer" class="props-container"></div>
+        
+        <div id="loadingSpinner" class="loading-spinner hidden">
+            <div class="spinner"></div>
+            <p>Fetching live odds and player stats...</p>
+        </div>
+        
+        <div id="emptyState" class="empty-state">
+            <div class="empty-icon">🏀</div>
+            <h2>Ready to Find Edges</h2>
+            <p>Enter your The Odds API key above and click "Load Props" to analyze live NBA player props against recent performance data.</p>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>Data from The Odds API • Player stats simulated for demo • Not financial advice</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
