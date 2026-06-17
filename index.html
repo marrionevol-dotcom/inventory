@@ -1,99 +1,571 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NBA Props Edge Finder</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HF0 Inventory">
+<title>HF0 Inventory Par</title>
+<style>
+  :root {
+    --green: #1D9E75; --green-dk: #0F6E56; --green-lt: #E1F5EE;
+    --amber: #BA7517; --amber-lt: #FAEEDA;
+    --red: #A32D2D; --red-lt: #FCEBEB;
+    --bg: #f7f7f5; --surface: #ffffff; --border: rgba(0,0,0,0.1);
+    --text: #1a1a18; --muted: #6b6b68; --hint: #a0a09c;
+    --radius: 12px; --radius-sm: 8px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #181816; --surface: #242422; --border: rgba(255,255,255,0.1);
+      --text: #f0f0ec; --muted: #a0a09c; --hint: #6b6b68;
+      --green-lt: #04342C; --amber-lt: #412402; --red-lt: #501313;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ── TOP NAV ── */
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 16px; display: flex; align-items: center; gap: 12px; height: 56px; position: sticky; top: 0; z-index: 50; }
+  .topbar h1 { font-size: 17px; font-weight: 600; flex: 1; }
+  .topbar .badge { background: var(--red-lt); color: var(--red); font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 20px; display: none; }
+  .topbar .badge.show { display: inline-block; }
+  .nav-btn { background: none; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 12px; font-size: 13px; color: var(--text); cursor: pointer; white-space: nowrap; }
+  .nav-btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+
+  /* ── TAB BAR ── */
+  .tabbar { background: var(--surface); border-bottom: 1px solid var(--border); display: flex; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .tabbar::-webkit-scrollbar { display: none; }
+  .tab { padding: 12px 16px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; flex-shrink: 0; }
+  .tab.active { color: var(--green); border-bottom-color: var(--green); }
+
+  /* ── VIEW: INVENTORY ── */
+  #view-inventory { padding: 0 0 100px; }
+  .section-wrap { margin-bottom: 0; }
+  .section-head { padding: 12px 16px 8px; display: flex; align-items: center; gap: 8px; background: var(--bg); position: sticky; top: 56px; z-index: 40; }
+  .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); flex: 1; }
+  .section-count { font-size: 11px; color: var(--hint); }
+
+  .item-card { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: start; }
+  .item-card:active { background: var(--bg); }
+  .item-name { font-size: 15px; font-weight: 500; grid-column: 1; line-height: 1.3; }
+  .item-meta { font-size: 12px; color: var(--muted); grid-column: 1; margin-top: 2px; }
+  .item-right { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding-top: 2px; }
+  .par-label { font-size: 11px; color: var(--hint); text-align: right; }
+  .have-row { display: flex; align-items: center; gap: 8px; }
+  .have-label { font-size: 12px; color: var(--muted); }
+  .have-input { width: 70px; text-align: center; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 5px 8px; font-size: 14px; font-weight: 500; background: var(--bg); color: var(--text); }
+  .have-input:focus { outline: none; border-color: var(--green); }
+  .status-badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 20px; }
+  .badge-ok { background: var(--green-lt); color: var(--green-dk); }
+  .badge-low { background: var(--amber-lt); color: var(--amber); }
+  .badge-out { background: var(--red-lt); color: var(--red); }
+  .badge-tbd { background: var(--bg); color: var(--hint); border: 1px solid var(--border); }
+
+  /* ── VIEW: ORDER LIST ── */
+  #view-order { padding: 0 0 100px; }
+  .order-empty { text-align: center; padding: 60px 24px; color: var(--muted); }
+  .order-empty .icon { font-size: 40px; margin-bottom: 12px; }
+  .order-empty p { font-size: 15px; }
+  .order-section-head { padding: 10px 16px 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); background: var(--bg); }
+  .order-row { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: flex-start; gap: 12px; }
+  .order-row-info { flex: 1; }
+  .order-row-name { font-size: 15px; font-weight: 500; }
+  .order-row-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .order-row-need { font-size: 13px; font-weight: 600; color: var(--red); white-space: nowrap; padding-top: 2px; }
+  .order-row.checked { opacity: .45; }
+  .order-row.checked .order-row-name { text-decoration: line-through; }
+  .check-btn { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border); background: none; cursor: pointer; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; }
+  .check-btn.done { background: var(--green); border-color: var(--green); }
+  .check-btn.done::after { content: '✓'; color: #fff; font-size: 13px; line-height: 1; }
+
+  .order-actions { padding: 16px; display: flex; gap: 10px; }
+  .action-btn { flex: 1; padding: 12px; border-radius: var(--radius); font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .action-btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+
+  /* ── FAB ── */
+  .fab { position: fixed; bottom: 24px; right: 20px; background: var(--green); color: #fff; border: none; border-radius: 50%; width: 52px; height: 52px; font-size: 26px; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.2); display: flex; align-items: center; justify-content: center; z-index: 100; }
+
+  /* ── BOTTOM SHEET / MODAL ── */
+  .sheet-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 200; }
+  .sheet-bg.open { display: block; }
+  .sheet { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-radius: 20px 20px 0 0; padding: 0 0 40px; max-height: 90vh; overflow-y: auto; z-index: 201; transform: translateY(100%); transition: transform .25s ease; }
+  .sheet.open { transform: translateY(0); }
+  .sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 12px auto 16px; }
+  .sheet-title { font-size: 17px; font-weight: 600; padding: 0 20px 16px; border-bottom: 1px solid var(--border); }
+  .sheet-body { padding: 20px; }
+  .field { margin-bottom: 16px; }
+  .field label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); display: block; margin-bottom: 6px; }
+  .field input, .field select, .field textarea { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 15px; background: var(--bg); color: var(--text); font-family: inherit; }
+  .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--green); }
+  .field textarea { resize: vertical; min-height: 64px; }
+  .sheet-actions { padding: 0 20px; display: flex; gap: 10px; }
+  .sheet-btn { flex: 1; padding: 13px; border-radius: var(--radius); font-size: 15px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .sheet-btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+  .sheet-btn.danger { color: var(--red); }
+
+  /* ── ITEM DETAIL SHEET ── */
+  .detail-item-name { font-size: 18px; font-weight: 600; padding: 0 20px 4px; }
+  .detail-meta { font-size: 13px; color: var(--muted); padding: 0 20px 16px; border-bottom: 1px solid var(--border); }
+  .detail-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+  .detail-row-label { font-size: 14px; color: var(--muted); }
+  .detail-row-val { font-size: 14px; font-weight: 500; }
+  .have-stepper { display: flex; align-items: center; gap: 16px; }
+  .step-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text); line-height: 1; }
+  .step-val { font-size: 20px; font-weight: 600; min-width: 40px; text-align: center; }
+
+  /* ── SEARCH ── */
+  .search-wrap { padding: 10px 16px 4px; background: var(--bg); position: sticky; top: 56px; z-index: 39; }
+  .search-input { width: 100%; border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 14px; font-size: 15px; background: var(--surface); color: var(--text); font-family: inherit; }
+  .search-input:focus { outline: none; border-color: var(--green); }
+
+  /* ── TOAST ── */
+  .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1a1a18; color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 14px; opacity: 0; transition: all .2s; pointer-events: none; z-index: 300; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
 </head>
 <body>
-    <div class="grain-overlay"></div>
-    
-    <header class="header">
-        <div class="container">
-            <div class="header-content">
-                <h1 class="logo">
-                    <span class="logo-main">PROPS</span>
-                    <span class="logo-sub">EDGE FINDER</span>
-                </h1>
-                <div class="header-subtitle">Live NBA Player Props vs Recent Performance</div>
-            </div>
-            
-            <div class="controls">
-                <div class="api-key-section" id="apiKeySection">
-                    <input 
-                        type="password" 
-                        id="apiKeyInput" 
-                        placeholder="Enter The Odds API Key"
-                        class="api-input"
-                    >
-                    <button id="saveApiKey" class="btn btn-primary">Save Key</button>
-                    <div class="api-help">
-                        <a href="https://the-odds-api.com/" target="_blank">Get your free API key →</a>
-                    </div>
-                </div>
-                
-                <button id="fetchButton" class="btn btn-primary btn-large" disabled>
-                    <span class="btn-text">Load Props</span>
-                    <span class="btn-icon">🏀</span>
-                </button>
-            </div>
-        </div>
-    </header>
 
-    <main class="container">
-        <div id="statusMessage" class="status-message"></div>
-        
-        <div id="statsPanel" class="stats-panel hidden">
-            <div class="stat-card">
-                <div class="stat-label">Total Props</div>
-                <div class="stat-value" id="totalProps">0</div>
-            </div>
-            <div class="stat-card stat-card-highlight">
-                <div class="stat-label">Hot Edges</div>
-                <div class="stat-value" id="edgeProps">0</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">Players Tracked</div>
-                <div class="stat-value" id="playerCount">0</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">Avg Edge</div>
-                <div class="stat-value" id="avgEdge">-</div>
-            </div>
-        </div>
+<div class="topbar">
+  <h1>HF0 Inventory</h1>
+  <span class="badge" id="needBadge">0 to order</span>
+  <button class="nav-btn" id="btnSearch" onclick="toggleSearch()">🔍</button>
+  <button class="nav-btn primary" id="btnOrder" onclick="switchTab('order')">Order list</button>
+</div>
 
-        <div id="filterBar" class="filter-bar hidden">
-            <button class="filter-btn active" data-filter="all">All Props</button>
-            <button class="filter-btn" data-filter="edges">🔥 Edges Only</button>
-            <button class="filter-btn" data-filter="points">Points</button>
-            <button class="filter-btn" data-filter="rebounds">Rebounds</button>
-            <button class="filter-btn" data-filter="assists">Assists</button>
-        </div>
+<div class="tabbar" id="tabbar">
+  <div class="tab active" data-tab="inventory" onclick="switchTab('inventory')">All Items</div>
+  <div class="tab" data-tab="order" onclick="switchTab('order')">🛒 Order</div>
+</div>
 
-        <div id="propsContainer" class="props-container"></div>
-        
-        <div id="loadingSpinner" class="loading-spinner hidden">
-            <div class="spinner"></div>
-            <p>Fetching live odds and player stats...</p>
-        </div>
-        
-        <div id="emptyState" class="empty-state">
-            <div class="empty-icon">🏀</div>
-            <h2>Ready to Find Edges</h2>
-            <p>Enter your The Odds API key above and click "Load Props" to analyze live NBA player props against recent performance data.</p>
-        </div>
-    </main>
+<!-- INVENTORY VIEW -->
+<div id="view-inventory">
+  <div id="searchBar" style="display:none">
+    <div class="search-wrap"><input class="search-input" id="searchInput" placeholder="Search items…" oninput="renderInventory()" /></div>
+  </div>
+  <div id="inventoryContent"></div>
+</div>
 
-    <footer class="footer">
-        <div class="container">
-            <p>Data from The Odds API • Player stats simulated for demo • Not financial advice</p>
-        </div>
-    </footer>
+<!-- ORDER VIEW -->
+<div id="view-order" style="display:none">
+  <div id="orderContent"></div>
+</div>
 
-    <script src="script.js"></script>
+<button class="fab" onclick="openAddItem()" title="Add item">+</button>
+
+<!-- ITEM DETAIL SHEET -->
+<div class="sheet-bg" id="detailBg" onclick="closeDetail()"></div>
+<div class="sheet" id="detailSheet">
+  <div class="sheet-handle"></div>
+  <div id="detailContent"></div>
+  <div class="sheet-actions" style="margin-top:12px">
+    <button class="sheet-btn danger" onclick="deleteCurrentItem()">Delete item</button>
+    <button class="sheet-btn" onclick="openEditItem()">Edit</button>
+    <button class="sheet-btn primary" onclick="closeDetail()">Done</button>
+  </div>
+</div>
+
+<!-- ADD / EDIT ITEM SHEET -->
+<div class="sheet-bg" id="formBg" onclick="closeForm()"></div>
+<div class="sheet" id="formSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title" id="formTitle">Add item</div>
+  <div class="sheet-body">
+    <div class="field"><label>Item name</label><input id="fName" placeholder="e.g. Coconut Waters" /></div>
+    <div class="field"><label>Par (target quantity)</label><input id="fPar" placeholder="e.g. 10 cases" /></div>
+    <div class="field"><label>On hand</label><input id="fHave" placeholder="e.g. 3 cases" /></div>
+    <div class="field"><label>Vendor / Store</label><input id="fVendor" placeholder="e.g. Costco B.C." /></div>
+    <div class="field">
+      <label>Section</label>
+      <select id="fSection"></select>
+    </div>
+    <div class="field"><label>Notes</label><textarea id="fNotes" placeholder="Reorder frequency, special instructions…"></textarea></div>
+  </div>
+  <div class="sheet-actions">
+    <button class="sheet-btn" onclick="closeForm()">Cancel</button>
+    <button class="sheet-btn primary" onclick="saveItem()">Save</button>
+  </div>
+</div>
+
+<!-- ADD SECTION SHEET -->
+<div class="sheet-bg" id="secBg" onclick="closeSecForm()"></div>
+<div class="sheet" id="secSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">Add section</div>
+  <div class="sheet-body">
+    <div class="field"><label>Section name</label><input id="secName" placeholder="e.g. Gym Supplies" /></div>
+  </div>
+  <div class="sheet-actions">
+    <button class="sheet-btn" onclick="closeSecForm()">Cancel</button>
+    <button class="sheet-btn primary" onclick="saveSection()">Add section</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT = [{"id":"s_0","name":"SNACKS & DRINKS","items":[{"id":"i_0","name":"Chips/Snacky Bags (Pretzels, Popcorn)","par":"4-5 boxes / 2-3 options","have":"","vendor":"Costco B.C.","notes":"Bi-weekly"},{"id":"i_1","name":"Protein Bars / Cookies (2 kinds)","par":"2 boxes each","have":"","vendor":"Costco B.C.","notes":"Weekly"},{"id":"i_2","name":"Cookies","par":"2 boxes each","have":"","vendor":"Costco B.C.","notes":"Weekly"},{"id":"i_3","name":"Salty Things (2 kinds)","par":"2 boxes each","have":"","vendor":"Costco B.C.","notes":"Weekly"},{"id":"i_4","name":"Gummies (2 kinds)","par":"2 boxes each","have":"","vendor":"Costco B.C.","notes":"Weekly"},{"id":"i_5","name":"Bobo's PB&Js","par":"2 boxes each","have":"","vendor":"Costco B.C.","notes":"Weekly"},{"id":"i_6","name":"Ito En Green Tea","par":"3 cases","have":"","vendor":"Amazon","notes":"Bi-weekly"},{"id":"i_7","name":"Ito En Matcha Love (Unsweet/Sweet)","par":"3 cases each","have":"","vendor":"Amazon","notes":"Bi-weekly"},{"id":"i_8","name":"Coconut Waters","par":"10 cases","have":"","vendor":"Costco B.C.","notes":"Weekly"},{"id":"i_9","name":"Sparkling Waters (Talking Rain, Waterloo, La Croix)","par":"5 cs","have":"","vendor":"","notes":"Weekly (rotate / mix & match)"},{"id":"i_10","name":"Soft Soda (Olipop, Poppi, Humm)","par":"3 cases","have":"","vendor":"","notes":"Weekly (rotate)"},{"id":"i_11","name":"Protein Drinks (Fairlife / Core)","par":"3 cases each","have":"","vendor":"Costco B.C.","notes":"Weekly (optional)"},{"id":"i_12","name":"Orgain Protein Drink","par":"3 cs","have":"","vendor":"Amazon","notes":""},{"id":"i_13","name":"Ghost Energy Drink","par":"6 cases","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_14","name":"Celsius","par":"6 cases","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_15","name":"Rain Water or Path Water","par":"10 cases","have":"","vendor":"Bi-Rite","notes":""},{"id":"i_16","name":"Liquid IV","par":"3 bags","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_17","name":"Protein Powder","par":"TBD","have":"","vendor":"","notes":""},{"id":"i_18","name":"Creatine - Thorne","par":"1-2 cases","have":"","vendor":"Amazon","notes":""},{"id":"i_19","name":"Cold Brew Cans","par":"3 cases","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_20","name":"Flowers","par":"3 bouquets","have":"","vendor":"Bi-Rite / Molly Stone's","notes":"Mondays"}]},{"id":"s_1","name":"CAFE","items":[{"id":"i_21","name":"Madeline's Cookies","par":"2 boxes","have":"","vendor":"Costco","notes":""},{"id":"i_22","name":"Biscotti Cookies","par":"2 boxes","have":"","vendor":"Costco","notes":""},{"id":"i_23","name":"Blue Bottle Coffee Beans","par":"6 bags","have":"","vendor":"Amazon","notes":""},{"id":"i_24","name":"Barbell's Bars","par":"6 cs / 2 flavors each","have":"","vendor":"SF Naturals","notes":""},{"id":"i_25","name":"Whole Milk","par":"1 cs","have":"","vendor":"Costco","notes":""},{"id":"i_26","name":"Oat Milk","par":"1 cs","have":"","vendor":"Bi-Rite","notes":""},{"id":"i_27","name":"Almond Milk","par":"1 cs","have":"","vendor":"Bi-Rite","notes":""},{"id":"i_28","name":"Half & Half (QT's)","par":"5 each","have":"","vendor":"Bi-Rite","notes":""},{"id":"i_29","name":"Reduced Milk 2%","par":"6 each","have":"","vendor":"","notes":"Weekly"},{"id":"i_30","name":"Rishi Tea (3 caff, 2 no caff)","par":"5 cs / 5 flavors","have":"","vendor":"","notes":""},{"id":"i_31","name":"Tea","par":"TBD","have":"","vendor":"","notes":""},{"id":"i_32","name":"Cometeer Coffee","par":"Subscription","have":"","vendor":"Subscription","notes":""},{"id":"i_33","name":"Matcha Powder","par":"TBD","have":"","vendor":"","notes":""}]},{"id":"s_2","name":"PAPER GOODS","items":[{"id":"i_34","name":"Toilet Paper","par":"2 cases (30-roll)","have":"","vendor":"Costco B.C.","notes":"Bi-weekly · Stock every bathroom"},{"id":"i_35","name":"Paper Towels","par":"2 cases (12-roll)","have":"","vendor":"Costco B.C.","notes":"Weekly"},{"id":"i_36","name":"Facial Tissues (Kleenex)","par":"1 case (12-box)","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_37","name":"Napkins (dinner)","par":"1 case","have":"","vendor":"Costco B.C.","notes":"Bi-weekly"},{"id":"i_38","name":"Paper Plates","par":"2 packs","have":"","vendor":"Costco B.C.","notes":"Monthly · Backup for events"},{"id":"i_39","name":"Paper Bowls","par":"1 pack","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_40","name":"Plastic Cups (16 oz)","par":"2 sleeves","have":"","vendor":"Costco B.C.","notes":"Bi-weekly"},{"id":"i_41","name":"Plastic Cups (9 oz)","par":"2 sleeves","have":"","vendor":"Costco B.C.","notes":"Bi-weekly"},{"id":"i_42","name":"Hot Cups + Lids (cafe)","par":"1 sleeve each","have":"","vendor":"Forest Restaurant Supply","notes":"Monthly"},{"id":"i_43","name":"Plastic Utensils (fork/knife/spoon)","par":"1 box each","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_44","name":"Trash Bags (kitchen, 13 gal)","par":"1 case","have":"","vendor":"Costco B.C.","notes":"Bi-weekly"},{"id":"i_45","name":"Trash Bags (outdoor, 33 gal)","par":"1 box","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_46","name":"Ziploc Bags (gallon)","par":"1 box","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_47","name":"Ziploc Bags (sandwich)","par":"1 box","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_48","name":"Aluminum Foil","par":"1 roll","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_49","name":"Plastic Wrap","par":"1 roll","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_50","name":"Parchment Paper","par":"1 roll","have":"","vendor":"Costco B.C.","notes":"Monthly"}]},{"id":"s_3","name":"HOUSEKEEPING / CLEANING","items":[{"id":"i_51","name":"Dish Soap","par":"4 bottles","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_52","name":"Dishwasher Pods","par":"1 tub","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_53","name":"Sponges","par":"1 pack","have":"","vendor":"Costco B.C.","notes":"Bi-weekly"},{"id":"i_54","name":"Dish Towels / Bar Mops","par":"1 pack","have":"","vendor":"Costco B.C.","notes":"Quarterly"},{"id":"i_55","name":"All-Purpose Cleaner Spray","par":"4 bottles","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_56","name":"Glass Cleaner (Windex)","par":"2 bottles","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_57","name":"Disinfecting Wipes (Clorox/Lysol)","par":"1 case (multi-pack)","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_58","name":"Bathroom Cleaner","par":"2 bottles","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_59","name":"Toilet Bowl Cleaner","par":"2 bottles","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_60","name":"Floor Cleaner","par":"1 bottle","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_61","name":"Laundry Detergent","par":"2 jugs / pod tubs","have":"","vendor":"Costco B.C.","notes":"Monthly · If laundry done in-house"},{"id":"i_62","name":"Dryer Sheets","par":"1 box","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_63","name":"Stain Remover (OxiClean)","par":"1 tub","have":"","vendor":"Costco B.C.","notes":"Quarterly"},{"id":"i_64","name":"Hand Soap Refill","par":"2 gallons","have":"","vendor":"Costco B.C.","notes":"Monthly · Refill bathroom + kitchen dispensers"},{"id":"i_65","name":"Hand Sanitizer","par":"2 bottles","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_66","name":"Air Freshener / Spray","par":"2 cans","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_67","name":"Candles / Diffuser Refills","par":"2","have":"","vendor":"Rainbow Grocery","notes":"Monthly"},{"id":"i_68","name":"Magic Erasers","par":"1 pack","have":"","vendor":"Costco B.C.","notes":"Quarterly"},{"id":"i_69","name":"Rubber Gloves","par":"1 pack","have":"","vendor":"Costco B.C.","notes":"Quarterly"},{"id":"i_70","name":"Broom / Mop / Vacuum Bags","par":"As needed","have":"","vendor":"Forest Restaurant Supply","notes":"Quarterly"}]},{"id":"s_4","name":"TOILETRIES (Common Areas)","items":[{"id":"i_71","name":"Shampoo (refill)","par":"2 gallons","have":"","vendor":"Costco B.C.","notes":"Monthly · Refill shower dispensers"},{"id":"i_72","name":"Conditioner (refill)","par":"2 gallons","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_73","name":"Body Wash (refill)","par":"2 gallons","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_74","name":"Bar Soap (backup)","par":"1 multi-pack","have":"","vendor":"Costco B.C.","notes":"Quarterly"},{"id":"i_75","name":"Lotion (common areas)","par":"2 bottles","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_76","name":"Q-Tips","par":"1 box","have":"","vendor":"Costco B.C.","notes":"Quarterly"},{"id":"i_77","name":"Cotton Rounds","par":"1 pack","have":"","vendor":"Costco B.C.","notes":"Quarterly"},{"id":"i_78","name":"Tampons (backup)","par":"1 box","have":"","vendor":"Costco B.C.","notes":"Monthly · ~20% female residents"},{"id":"i_79","name":"Pads (backup)","par":"1 box","have":"","vendor":"Costco B.C.","notes":"Monthly"},{"id":"i_80","name":"Disposable Razors (guest)","par":"1 pack","have":"","vendor":"Costco B.C.","notes":"Quarterly"},{"id":"i_81","name":"Toothbrush + Mini Toothpaste (guest)","par":"1 pack each","have":"","vendor":"Costco B.C.","notes":"Quarterly · Forgot/late-night arrivals"},{"id":"i_82","name":"Deodorant (backup)","par":"2 sticks","have":"","vendor":"Costco B.C.","notes":"Quarterly"}]},{"id":"s_5","name":"MEDS / FIRST AID","items":[{"id":"i_83","name":"Advil / Ibuprofen","par":"2 bottles","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_84","name":"Tylenol / Acetaminophen","par":"2 bottles","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_85","name":"Aspirin","par":"1 bottle","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_86","name":"Allergy (Claritin / Zyrtec / Allegra)","par":"1 box","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_87","name":"DayQuil / NyQuil","par":"1 box each","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_88","name":"Cough Drops","par":"1 bag","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_89","name":"Pepto / Tums","par":"1 bottle each","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_90","name":"Imodium","par":"1 box","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_91","name":"Electrolyte Packets (LMNT / Liquid IV)","par":"1 box","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_92","name":"Band-Aids (assorted)","par":"1 box","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_93","name":"Neosporin / Antibiotic Ointment","par":"1 tube","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_94","name":"Hydrogen Peroxide / Rubbing Alcohol","par":"1 each","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_95","name":"Melatonin","par":"1 bottle","have":"","vendor":"Costco B.C. / GNC","notes":""},{"id":"i_96","name":"Vitamin C / Emergen-C","par":"1 box","have":"","vendor":"Costco B.C.","notes":""},{"id":"i_97","name":"Multivitamins","par":"1 bottle","have":"","vendor":"GNC","notes":""},{"id":"i_98","name":"Thermometer / First Aid Kit","par":"1 of each","have":"","vendor":"Costco B.C.","notes":""}]}];
+
+const STORE_KEY = 'hf0_inventory_v1';
+let state, currentItemId = null, editMode = false, checkedOrders = new Set();
+
+function load() {
+  try { const r = localStorage.getItem(STORE_KEY); return r ? JSON.parse(r) : JSON.parse(JSON.stringify(DEFAULT)); }
+  catch(e) { return JSON.parse(JSON.stringify(DEFAULT)); }
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e) {} }
+function uid() { return 'x' + Math.random().toString(36).slice(2,9); }
+
+function getItem(id) {
+  for (const s of state) for (const i of s.items) if (i.id === id) return i;
+}
+function getSection(iid) {
+  for (const s of state) if (s.items.find(i => i.id === iid)) return s;
+}
+
+function isTBD(val) { return !val || val.trim() === '' || /^(tbd|subscription|as needed)$/i.test(val.trim()); }
+
+function needsOrder(item) {
+  return !isTBD(item.par) && !isTBD(item.have) &&
+    item.have.toLowerCase() !== item.par.toLowerCase() &&
+    item.have.trim() !== '';
+}
+
+function statusBadge(item) {
+  const p = item.par, h = item.have;
+  if (isTBD(p)) return `<span class="status-badge badge-tbd">TBD</span>`;
+  if (!h || h.trim() === '') return `<span class="status-badge badge-out">Not counted</span>`;
+  if (h.toLowerCase() === p.toLowerCase() || h.trim() === p.trim()) return `<span class="status-badge badge-ok">At par</span>`;
+  // try numeric comparison
+  const pn = parseFloat(p), hn = parseFloat(h);
+  if (!isNaN(pn) && !isNaN(hn)) {
+    if (hn >= pn) return `<span class="status-badge badge-ok">At par</span>`;
+    if (hn >= pn * 0.5) return `<span class="status-badge badge-low">Low</span>`;
+    return `<span class="status-badge badge-out">Order</span>`;
+  }
+  return `<span class="status-badge badge-low">Check</span>`;
+}
+
+/* ── RENDER INVENTORY ── */
+function renderInventory() {
+  const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+  const el = document.getElementById('inventoryContent');
+  let html = '';
+  let needCount = 0;
+
+  state.forEach(sec => {
+    const items = q ? sec.items.filter(i =>
+      i.name.toLowerCase().includes(q) ||
+      (i.vendor||'').toLowerCase().includes(q) ||
+      (i.notes||'').toLowerCase().includes(q)
+    ) : sec.items;
+    if (!items.length) return;
+
+    const uncounted = items.filter(i => !i.have || i.have.trim() === '').length;
+    needCount += items.filter(i => needsOrder(i)).length;
+
+    html += `<div class="section-wrap">
+      <div class="section-head">
+        <span class="section-label">${esc(sec.name)}</span>
+        <span class="section-count">${uncounted > 0 ? uncounted + ' not counted' : items.length + ' items'}</span>
+        <button style="background:none;border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:12px;color:var(--muted);cursor:pointer" onclick="openAddItem('${sec.id}')">+ Add</button>
+      </div>`;
+
+    items.forEach(item => {
+      const meta = [item.vendor, item.notes].filter(Boolean).join(' · ');
+      html += `<div class="item-card" onclick="openDetail('${item.id}')">
+        <div class="item-name">${esc(item.name)}</div>
+        ${meta ? `<div class="item-meta">${esc(meta)}</div>` : ''}
+        <div class="item-right">
+          <div class="par-label">Par: ${esc(item.par||'—')}</div>
+          ${statusBadge(item)}
+          <div class="have-row">
+            <span class="have-label">Have:</span>
+            <input class="have-input" value="${esc(item.have)}" placeholder="—"
+              onclick="event.stopPropagation()"
+              onchange="quickUpdateHave('${item.id}', this.value)"
+              onblur="quickUpdateHave('${item.id}', this.value)" />
+          </div>
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+
+  el.innerHTML = html;
+  updateNeedBadge(needCount);
+}
+
+function quickUpdateHave(id, val) {
+  const item = getItem(id);
+  if (!item) return;
+  item.have = val;
+  save();
+  renderOrderIfActive();
+  updateNeedBadgeCount();
+}
+
+function updateNeedBadgeCount() {
+  let n = 0;
+  state.forEach(s => s.items.forEach(i => { if(needsOrder(i)) n++; }));
+  updateNeedBadge(n);
+}
+
+function updateNeedBadge(n) {
+  const el = document.getElementById('needBadge');
+  el.textContent = n + ' to order';
+  el.className = 'badge' + (n > 0 ? ' show' : '');
+}
+
+/* ── RENDER ORDER ── */
+function renderOrder() {
+  const el = document.getElementById('orderContent');
+  const items = [];
+  state.forEach(s => s.items.forEach(i => { if(needsOrder(i)) items.push({...i, sectionName: s.name}); }));
+
+  if (!items.length) {
+    el.innerHTML = `<div class="order-empty"><div class="icon">✅</div><p>Nothing to order — everything's at par!</p></div>`;
+    return;
+  }
+
+  const bySection = {};
+  items.forEach(i => { if(!bySection[i.sectionName]) bySection[i.sectionName]=[]; bySection[i.sectionName].push(i); });
+
+  let html = `<div class="order-actions">
+    <button class="action-btn" onclick="copyOrder()">📋 Copy order list</button>
+    <button class="action-btn" onclick="resetChecks()">Reset checks</button>
+  </div>`;
+
+  Object.entries(bySection).forEach(([sec, its]) => {
+    html += `<div class="order-section-head">${esc(sec)}</div>`;
+    its.forEach(i => {
+      const checked = checkedOrders.has(i.id);
+      html += `<div class="order-row${checked?' checked':''}" id="orow_${i.id}">
+        <button class="check-btn${checked?' done':''}" onclick="toggleCheck('${i.id}')"></button>
+        <div class="order-row-info">
+          <div class="order-row-name">${esc(i.name)}</div>
+          <div class="order-row-meta">${[i.vendor, i.notes].filter(Boolean).map(esc).join(' · ')}</div>
+        </div>
+        <div class="order-row-need">Need: ${esc(i.par)}</div>
+      </div>`;
+    });
+  });
+
+  el.innerHTML = html;
+}
+
+function renderOrderIfActive() {
+  if (document.getElementById('view-order').style.display !== 'none') renderOrder();
+}
+
+function toggleCheck(id) {
+  if (checkedOrders.has(id)) checkedOrders.delete(id); else checkedOrders.add(id);
+  const row = document.getElementById('orow_'+id);
+  if (row) {
+    row.className = 'order-row' + (checkedOrders.has(id) ? ' checked' : '');
+    row.querySelector('.check-btn').className = 'check-btn' + (checkedOrders.has(id) ? ' done' : '');
+  }
+}
+
+function resetChecks() { checkedOrders.clear(); renderOrder(); }
+
+function copyOrder() {
+  const items = [];
+  state.forEach(s => s.items.forEach(i => { if(needsOrder(i)) items.push({...i, sectionName: s.name}); }));
+  if (!items.length) { showToast('Nothing to order!'); return; }
+  const bySection = {};
+  items.forEach(i => { if(!bySection[i.sectionName]) bySection[i.sectionName]=[]; bySection[i.sectionName].push(i); });
+  let text = 'HF0 ORDER LIST\n' + new Date().toLocaleDateString() + '\n' + '─'.repeat(30) + '\n';
+  Object.entries(bySection).forEach(([sec, its]) => {
+    text += `\n${sec}\n`;
+    its.forEach(i => { text += `  • ${i.name} — ${i.par}${i.vendor ? ' ('+i.vendor+')' : ''}\n`; });
+  });
+  navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard!')).catch(() => showToast('Select & copy manually'));
+}
+
+/* ── TAB SWITCHING ── */
+function switchTab(tab) {
+  document.getElementById('view-inventory').style.display = tab === 'inventory' ? '' : 'none';
+  document.getElementById('view-order').style.display = tab === 'order' ? '' : 'none';
+  document.getElementById('searchBar').style.display = (tab === 'inventory' && document.getElementById('searchBar').style.display !== 'none') ? '' : (tab === 'order' ? 'none' : document.getElementById('searchBar').style.display);
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  if (tab === 'order') renderOrder();
+}
+
+function toggleSearch() {
+  const sb = document.getElementById('searchBar');
+  const showing = sb.style.display !== 'none';
+  sb.style.display = showing ? 'none' : '';
+  if (!showing) { document.getElementById('searchInput').focus(); }
+  else { document.getElementById('searchInput').value = ''; renderInventory(); }
+}
+
+/* ── DETAIL SHEET ── */
+function openDetail(id) {
+  currentItemId = id;
+  const item = getItem(id);
+  const sec = getSection(id);
+  if (!item) return;
+  document.getElementById('detailContent').innerHTML = `
+    <div class="detail-item-name">${esc(item.name)}</div>
+    <div class="detail-meta">${esc(sec?.name||'')}</div>
+    <div class="detail-row"><span class="detail-row-label">Par</span><span class="detail-row-val">${esc(item.par||'—')}</span></div>
+    <div class="detail-row">
+      <span class="detail-row-label">On hand</span>
+      <div class="have-stepper">
+        <button class="step-btn" onclick="stepHave(-1)">−</button>
+        <span class="step-val" id="stepVal">${esc(item.have||'0')}</span>
+        <button class="step-btn" onclick="stepHave(1)">+</button>
+      </div>
+    </div>
+    ${item.vendor ? `<div class="detail-row"><span class="detail-row-label">Vendor</span><span class="detail-row-val">${esc(item.vendor)}</span></div>` : ''}
+    ${item.notes ? `<div class="detail-row"><span class="detail-row-label">Notes</span><span class="detail-row-val" style="max-width:60%;text-align:right">${esc(item.notes)}</span></div>` : ''}
+  `;
+  document.getElementById('detailBg').classList.add('open');
+  document.getElementById('detailSheet').classList.add('open');
+}
+
+function stepHave(delta) {
+  const item = getItem(currentItemId);
+  if (!item) return;
+  const cur = parseFloat(item.have) || 0;
+  const next = Math.max(0, cur + delta);
+  item.have = String(next);
+  document.getElementById('stepVal').textContent = next;
+  save();
+  renderInventory();
+}
+
+function closeDetail() {
+  document.getElementById('detailBg').classList.remove('open');
+  document.getElementById('detailSheet').classList.remove('open');
+  currentItemId = null;
+  renderInventory();
+}
+
+function deleteCurrentItem() {
+  if (!currentItemId) return;
+  if (!confirm('Delete this item?')) return;
+  state.forEach(s => { s.items = s.items.filter(i => i.id !== currentItemId); });
+  save(); closeDetail();
+}
+
+/* ── ADD / EDIT FORM ── */
+function populateSectionSelect(selectedId) {
+  const sel = document.getElementById('fSection');
+  sel.innerHTML = state.map(s => `<option value="${s.id}"${s.id===selectedId?' selected':''}>${esc(s.name)}</option>`).join('');
+  sel.innerHTML += `<option value="__new__">+ New section…</option>`;
+}
+
+function openAddItem(sectionId) {
+  editMode = false; currentItemId = null;
+  document.getElementById('formTitle').textContent = 'Add item';
+  ['fName','fPar','fHave','fVendor','fNotes'].forEach(id => document.getElementById(id).value = '');
+  populateSectionSelect(sectionId || state[0]?.id);
+  document.getElementById('formBg').classList.add('open');
+  document.getElementById('formSheet').classList.add('open');
+  setTimeout(() => document.getElementById('fName').focus(), 100);
+}
+
+function openEditItem() {
+  const item = getItem(currentItemId);
+  if (!item) return;
+  editMode = true;
+  const sec = getSection(currentItemId);
+  document.getElementById('formTitle').textContent = 'Edit item';
+  document.getElementById('fName').value = item.name || '';
+  document.getElementById('fPar').value = item.par || '';
+  document.getElementById('fHave').value = item.have || '';
+  document.getElementById('fVendor').value = item.vendor || '';
+  document.getElementById('fNotes').value = item.notes || '';
+  populateSectionSelect(sec?.id);
+  closeDetail();
+  document.getElementById('formBg').classList.add('open');
+  document.getElementById('formSheet').classList.add('open');
+}
+
+function saveItem() {
+  const name = document.getElementById('fName').value.trim();
+  if (!name) { document.getElementById('fName').focus(); return; }
+  const par = document.getElementById('fPar').value.trim();
+  const have = document.getElementById('fHave').value.trim();
+  const vendor = document.getElementById('fVendor').value.trim();
+  const notes = document.getElementById('fNotes').value.trim();
+  const secSel = document.getElementById('fSection');
+  let secId = secSel.value;
+
+  if (secId === '__new__') {
+    const sname = prompt('New section name:');
+    if (!sname) return;
+    const ns = { id: uid(), name: sname.trim(), items: [] };
+    state.push(ns);
+    secId = ns.id;
+  }
+
+  if (editMode && currentItemId) {
+    const item = getItem(currentItemId);
+    if (item) { item.name=name; item.par=par; item.have=have; item.vendor=vendor; item.notes=notes; }
+    // move section if changed
+    const oldSec = getSection(currentItemId);
+    if (oldSec && oldSec.id !== secId) {
+      oldSec.items = oldSec.items.filter(i => i.id !== currentItemId);
+      const newSec = state.find(s => s.id === secId);
+      if (newSec) newSec.items.push(item);
+    }
+  } else {
+    const sec = state.find(s => s.id === secId);
+    if (sec) sec.items.push({ id: uid(), name, par, have, vendor, notes });
+  }
+
+  save(); closeForm(); renderInventory();
+  showToast(editMode ? 'Item updated' : 'Item added');
+}
+
+function closeForm() {
+  document.getElementById('formBg').classList.remove('open');
+  document.getElementById('formSheet').classList.remove('open');
+}
+
+/* ── SECTION FORM ── */
+function openAddSection() {
+  document.getElementById('secName').value = '';
+  document.getElementById('secBg').classList.add('open');
+  document.getElementById('secSheet').classList.add('open');
+  setTimeout(() => document.getElementById('secName').focus(), 100);
+}
+function closeSecForm() {
+  document.getElementById('secBg').classList.remove('open');
+  document.getElementById('secSheet').classList.remove('open');
+}
+function saveSection() {
+  const name = document.getElementById('secName').value.trim();
+  if (!name) return;
+  state.push({ id: uid(), name, items: [] });
+  save(); closeSecForm(); renderInventory();
+  showToast('Section added');
+}
+
+/* ── TOAST ── */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Long-press on FAB to add section
+let fabTimer;
+document.querySelector('.fab').addEventListener('touchstart', () => { fabTimer = setTimeout(openAddSection, 600); });
+document.querySelector('.fab').addEventListener('touchend', () => clearTimeout(fabTimer));
+
+// init
+state = load();
+renderInventory();
+</script>
 </body>
 </html>
